@@ -18,6 +18,13 @@ extern lemlib::OdomSensors sensors;
 extern lemlib::ControllerSettings lateral_controller;
 extern lemlib::ControllerSettings angular_controller;
 extern lemlib::Chassis chassis;
+extern bool odometryReady;
+bool driveInstalled();
+
+// The V5 kernel returns a connection status, and PROS_ERR on read failure.
+inline bool controllerConnected(int status) {
+    return status > 0 && status != PROS_ERR;
+}
 
 // Constants
 constexpr double PI = 3.141592;

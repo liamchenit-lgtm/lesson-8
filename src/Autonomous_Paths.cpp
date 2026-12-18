@@ -3,35 +3,30 @@
 #include "globals.hpp"
 
 /*===================== Angular Movement Examples ======================
-- Angular motion is the simplest form of movement froom LemLibs
-- It utilizes the angular PID as well as the IMU sensor
-- These functions use absolute angles, NOT relative
-    - Absolute angles: Angle readings remain the same regardless of the robot's position
-        - 90 degrees now is the same as 90 degrees after 100 other turns
-        - 360 degrees != 0 degrees
-    - Relative angles: Angle readings depend on the robot's current position
-        - 90 degrees now is different than 90 degrees after 100 other turns
-        - If you want to use relative angles, use: chassis.getPose().theta
+- A heading is measured from the direction defined as 0 degrees.
+- 360 degrees and 0 degrees face the same direction.
+- turnToHeading(90, ...) targets 90 degrees from any starting heading.
+- For a relative turn of 90 degrees clockwise, use chassis.getPose().theta + 90 as the target.
 
 - The following website is helpful to visualize paths: https://path.jerryio.com/
 
 1) chassis.turnToHeading(
     270,                // target heading in degrees
     4000,               // timeout in milliseconds
-    {.maxSpeed = 120},  // Parameters ie: Max motor speed (default 120)
-    true                // Nonblocking code (true by default)
+    {.maxSpeed = 120},  // Speed limit for this example (default 127)
+    true                // async = true (default) lets the next line run immediately
 ); 
 - The 2 mandatory parameters are the target heading and the timeout (max time allowed for this movement)
 - The 3rd parameter is if you want to specify any additional parameters like max speed, min speed, direction, etc.
-- The 4th parameter is whether the code should block (pause) until the movement is complete
+- Set async to false to wait until the movement finishes or times out.
 For a full list of parameters: https://lemlib.readthedocs.io/en/stable/api/chassis.html#_CPPv4N6lemlib7Chassis13turnToHeadingEfi19TurnToHeadingParamsb
 
 2) chassis.turnToPoint(
     45,                 // x location
     -45,                // y location
     1000,               // timeout in milliseconds
-    {.maxSpeed = 120},  // Parameters ie: Max motor speed (default 120)
-    true                // Nonblocking code (true by default)
+    {.maxSpeed = 120},  // Speed limit for this example (default 127)
+    true                // async = true (default) lets the next line run immediately
 );
 - Very similar to turnToHeading, but instead of a heading, you specify a point in the field to face
 - This is helpful for when you want to face a specific game element
@@ -39,21 +34,23 @@ For a full list of parameters: https://lemlib.readthedocs.io/en/stable/api/chass
 
 3) chassis.swingToHeading(
     270,                // target heading in degrees
+    lemlib::DriveSide::RIGHT, // lock the right side
     4000,               // timeout in milliseconds
-    {.maxSpeed = 120},  // Parameters ie: Max motor speed (default 120)
-    true                // Nonblocking code (true by default)
+    {.maxSpeed = 120},  // Speed limit for this example (default 127)
+    true                // async = true (default) lets the next line run immediately
 );
 - turnToHeading works by spinning one side of the drivetrain forward and one backward
-- swingToHeading differs by turning one drivetrain on and the other OFF instead of backward
+- swingToHeading pivots around the locked side of the drivetrain
 
 4) chassis.swingToPoint(
     45,                 // x location
     -45,                // y location
+    lemlib::DriveSide::RIGHT, // lock the right side
     1000,               // timeout in milliseconds
-    {.maxSpeed = 120},  // Parameters ie: Max motor speed (default 120)
-    true                // Nonblocking code (true by default)
+    {.maxSpeed = 120},  // Speed limit for this example (default 127)
+    true                // async = true (default) lets the next line run immediately
 );
-- same as turnToPoint but one side of the drivetrain is powered off instead of backwards
+- swingToPoint pivots around the locked side until the robot faces the target point
 
 
 Practice 
@@ -108,24 +105,24 @@ void redAuton2() {
     20,             // absolute y location
     5000,           // timeout 
     {},             // more parameters (optional)
-    true            // Is Nonblocking? (optional)
+    true            // async = true (default) lets the next line run immediately
 );  
 - The simplist and fastest way to move the robot to a certain position
 - This function will move the robot to an absolute postion on the field
 - the x and y values are in inches, and the heading is in degrees
 - By default, the robot will attempt to face the point at all times
 
-2) chasses.moveToPos(
+2) chassis.moveToPose(
     10,             // absolute x location
     20,             // absolute y location
     90,             // final heading direction
     5000,           // timeout 
     {},             // Parameters (optional)
-    true            // is blocking? (optional)
+    true            // async = true (default) lets the next line run immediately
 );
-- moveToPos offers a higher degree of control over the robot's movement at the cost of speed
+- moveToPose offers a higher degree of control over the robot's movement at the cost of speed
 - the advantage is that you can control what heading your robot ends up in
-- In general, moveToPos instructions take longer than moveToPoints, so only use it if you require the accuracy
+- In general, moveToPose instructions take longer than moveToPoint, so only use it if you require the accuracy
 - This function uses the boomerang controller, which attempts to find a smooth route that results in the robot facing the desired angle
     - Take a look at this link: https://www.desmos.com/calculator/sptjw5szex
     - Play around with the sliders
@@ -140,7 +137,7 @@ Practice
             There is usually comments documenting how to use them!
         - Make predictions and experiment with the parameters to test your understanding
         - Write below what each parameters does in wording that you can understand
-        - Pay special attention to lead and horizontal drift, which are unique to moveToPos
+        - Pay special attention to lead and horizontal drift, which are unique to moveToPose
 forwards:
 maxSpeed:
 minSpeed:

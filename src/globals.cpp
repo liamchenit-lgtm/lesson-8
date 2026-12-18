@@ -42,9 +42,14 @@ Red Gearset: 100 RPM
 Green Gearset: 200 RPM
 Blue Gearset: 600 RPM
 */
-pros::MotorGroup leftDT({1}, pros::v5::MotorGears::green);
-pros::MotorGroup rightDT({-5}, pros::v5::MotorGears::green);
-pros::Imu IMU(9);
+// Lesson 5 local drivetrain (src/src/main.cpp). A negative motor port reverses that motor.
+constexpr int LEFT_WHEELS_PORT = 20;
+constexpr int RIGHT_WHEELS_PORT = -10;
+constexpr int IMU_PORT = 11;
+
+pros::MotorGroup leftDT({LEFT_WHEELS_PORT}, pros::v5::MotorGears::green);
+pros::MotorGroup rightDT({RIGHT_WHEELS_PORT}, pros::v5::MotorGears::green);
+pros::Imu IMU(IMU_PORT);
 
 
 /* ================== Chassis Configuration ==================
@@ -98,16 +103,10 @@ lemlib::OdomSensors sensors(nullptr,    // vertical tracking wheel 1
 
 
 /* ================== PID Configuration ==================
-- The last 2 classes we need to define are the PID controllers
-- One is for lateral movement (moving left and right)
-- The other is for angular movement (turning left and right)
-
-- This lesson will not dive deep into PID's yet, for know know that:
-    - PID 's are used to have precise and smooth movement
-    - It adjusts the speed of motors depending on numerous factors
-    - Without PID: Robot drives full speed and stops when it reaches the target
-    - With PID: Robot accelerates to the target speed, then decelerates smoothly to target
-- For now, the standard PID settings are sufficient
+- The lateral controller adjusts forward or backward motion based on distance error.
+- The angular controller adjusts turning based on heading error.
+- Both use sensor feedback to adjust motor power as the robot moves.
+- Start with the settings below. Tuning depends on the robot.
 */
 // Lateral PID Controller
 lemlib::ControllerSettings lateral_controller(10,   // proportional gain (kP)
@@ -139,3 +138,10 @@ lemlib::Chassis chassis(drivetrain, // drivetrain settings
                         angular_controller, // angular PID settings
                         sensors // odometry sensors
 );
+
+bool odometryReady = false;
+
+bool driveInstalled() {
+    return pros::Device::get_plugged_type(std::abs(LEFT_WHEELS_PORT)) == pros::DeviceType::motor &&
+           pros::Device::get_plugged_type(std::abs(RIGHT_WHEELS_PORT)) == pros::DeviceType::motor;
+}

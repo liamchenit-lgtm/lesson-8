@@ -1,4 +1,5 @@
 #include "AutonSelector.hpp"
+#include "globals.hpp"
 #include <algorithm>
 #include <cctype>
 
@@ -339,11 +340,53 @@ void AutonSelector::handleTouch(pros::screen_touch_status_s_t touch)
         }
     }
 
+static void drawDiagnostics()
+{
+    const auto font = pros::E_TEXT_MEDIUM;
+    const char* mode = pros::competition::is_disabled() ? "Disabled" :
+                       pros::competition::is_autonomous() ? "Auto" : "Driver";
+    std::string motors;
+    int imu = 0;
+    for (int port = 1; port <= 21; ++port) {
+        auto type = pros::Device::get_plugged_type(port);
+        if (type == pros::DeviceType::motor) motors += " " + std::to_string(port);
+        if (type == pros::DeviceType::imu) imu = port;
+    }
+    pros::screen::set_pen(pros::Color::white);
+    pros::screen::erase_rect(0, 0, 479, 75);
+    const int pad = master.is_connected();
+    pros::screen::print(font, 10, 4, "L8 %s Pad:%s(%d) Y:%d X:%d", mode,
+        pad == PROS_ERR ? "ERR" : controllerConnected(pad) ? "OK" : "OFF", pad == PROS_ERR ? -1 : pad,
+        master.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y),
+        master.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X));
+    pros::screen::print(font, 10, 28, "Motors:%s  IMU:%d", motors.c_str(), imu);
+    pros::screen::print(font, 10, 52, "Field:%d Drive:%s Auto:%s", pros::competition::is_connected(),
+        driveInstalled() ? "OK" : "check ports", odometryReady ? "ready" : "check");
+}
+
+static void drawLivePose()
+{
+    if (!odometryReady || !driveInstalled() || !IMU.is_installed()) {
+        pros::screen::set_pen(pros::Color::white);
+        pros::screen::print(pros::E_TEXT_MEDIUM, 15, 104, "Check motors / IMU and restart");
+        return;
+    }
+    const auto pose = chassis.getPose();
+    const auto font = pros::text_format_e_t::E_TEXT_MEDIUM;
+    pros::screen::erase_rect(10, 94, 469, 154);
+    pros::screen::set_pen(pros::Color::white);
+    pros::screen::print(font, 20, 98, "X: %.1f in     Y: %.1f in", pose.x, pose.y);
+    const char* mode = pros::competition::is_disabled() ? "Disabled" :
+                       pros::competition::is_autonomous() ? "Auto" : "Driver";
+    pros::screen::print(font, 20, 127, "Heading: %.1f deg   %s", pose.theta, mode);
+}
+
 void AutonSelector::autonSelectorF()
     {
         drawPage("home");
         pros::screen_touch_status_s_t touch;
         bool newTouch = true;
+        uint32_t lastUpdate = 0;
         while (true)
         {
             touch = pros::screen::touch_status();
@@ -355,6 +398,16 @@ void AutonSelector::autonSelectorF()
             else if (touch.touch_status == pros::E_TOUCH_RELEASED)
             {
                 newTouch = true;
+            }
+            const auto now = pros::millis();
+            if (now - lastUpdate >= 100) {
+                lastUpdate = now;
+                if (currentPage.name == "home") drawDiagnostics();
+                else if (currentPage.name == "autonomousSkills" ||
+                    std::any_of(autonomousRoutes.begin(), autonomousRoutes.end(),
+                        [this](const autonomousRoute &route) { return route.name == currentPage.name; })) {
+                    drawLivePose();
+                }
             }
             if (exitCode) {
                 break;
