@@ -1,7 +1,7 @@
 // header files
-#include "globals.hpp" //contains motor definitions, other libraries, and global variables
-#include "AutonSelector.hpp" // contains how to select a specific path
-#include "Autonomous_Paths.hpp" // Contains the different autonomous paths
+#include "globals.hpp" // shared hardware declarations; definitions are in globals.cpp
+#include "AutonSelector.hpp" // selector interface; implementation is in AutonSelector.cpp
+#include "Autonomous_Paths.hpp" // route declarations; implementations are in Autonomous_Paths.cpp
 
 // creates autonSelector object
 AutonSelector autonSelector;

@@ -1,5 +1,4 @@
-#ifndef AUTON_HPP
-#define AUTON_HPP
+#include "Autonomous_Paths.hpp"
 
 #include "globals.hpp"
 
@@ -183,5 +182,3 @@ Time to get creative!
 */
 void exampleAuton() {
 }
-
-#endif
